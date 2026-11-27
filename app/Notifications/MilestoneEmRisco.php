@@ -15,8 +15,7 @@ class MilestoneEmRisco extends NotificacaoConectaExtensao
     public function __construct(
         public Milestone $milestone,
         public bool $riscoProlongado = false,
-    ) {
-    }
+    ) {}
 
     public function titulo(object $notifiable): string
     {
@@ -32,6 +31,8 @@ class MilestoneEmRisco extends NotificacaoConectaExtensao
         $dias = (int) $this->milestone->prazo->diffInDays(now());
 
         if ($notifiable->isAdmin() || ($this->riscoProlongado && $notifiable->isProfessor())) {
+            $dias = $this->milestone->diasEmRisco();
+
             return "O milestone {$milestone} da demanda \"{$demanda}\" está em risco há {$dias} dias sem resposta do grupo. "
                 .'É possível reabrir o trabalho remanescente para outro grupo, preservando as horas já creditadas.';
         }

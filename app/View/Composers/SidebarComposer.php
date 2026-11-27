@@ -2,10 +2,14 @@
 
 namespace App\View\Composers;
 
+use App\Enums\StatusCandidatura;
+use App\Enums\StatusDemanda;
+use App\Enums\StatusMilestone;
 use App\Models\Candidatura;
 use App\Models\Demanda;
 use App\Models\Instituicao;
 use App\Models\Milestone;
+use App\Models\User;
 use Illuminate\View\View;
 
 /**
@@ -15,6 +19,11 @@ use Illuminate\View\View;
  * Fica num composer, e não em cada controller, porque toda tela do papel
  * mostra a mesma barra lateral — se dependesse do controller, qualquer tela
  * nova nasceria com os badges zerados sem ninguém perceber.
+ *
+ * O composer é registrado em '*', então roda para cada view e partial da
+ * página (e o Laravel cria uma instância nova a cada vez). Por isso os
+ * dados ficam guardados nos atributos da requisição e são calculados uma
+ * única vez.
  */
 class SidebarComposer
 {
@@ -26,32 +35,49 @@ class SidebarComposer
             return;
         }
 
-        $view->with('notificacoes', $user->unreadNotifications()->latest()->take(8)->get());
-        $view->with('totalNaoLidas', $user->unreadNotifications()->count());
+        $atributos = request()->attributes;
+        if (! $atributos->has('sidebar')) {
+            $atributos->set('sidebar', $this->dados($user));
+        }
 
-        match ($user->papel) {
-            'professor' => $this->professor($view, $user),
-            'coordenacao' => $this->coordenacao($view),
-            'admin' => $this->admin($view),
-            default => null,
-        };
+        $view->with($atributos->get('sidebar'));
     }
 
-    private function professor(View $view, $user): void
+    private function dados(User $user): array
     {
-        $view->with('candidaturasPendentes', Candidatura::where('status', 'pendente')
-            ->whereHas('demanda', fn ($q) => $q->where('professor_id', $user->id))
-            ->count());
+        return [
+            'notificacoes' => $user->unreadNotifications()->latest()->take(8)->get(),
+            'totalNaoLidas' => $user->unreadNotifications()->count(),
+            ...match ($user->papel) {
+                'professor' => $this->professor($user),
+                'coordenacao' => $this->coordenacao(),
+                'admin' => $this->admin(),
+                default => [],
+            },
+        ];
     }
 
-    private function coordenacao(View $view): void
+    private function professor(User $user): array
     {
-        $view->with('filaPendente', Demanda::whereIn('status', ['pendente_triagem', 'em_revisao_adicional'])->count());
-        $view->with('instituicoesPendentes', Instituicao::where('status', 'pendente')->count());
+        return [
+            'candidaturasPendentes' => Candidatura::where('status', StatusCandidatura::Pendente->value)
+                ->whereHas('demanda', fn ($q) => $q->where('professor_id', $user->id))
+                ->count(),
+        ];
     }
 
-    private function admin(View $view): void
+    private function coordenacao(): array
     {
-        $view->with('excecoesPendentes', Milestone::where('status', 'em_risco')->count());
+        return [
+            'filaPendente' => Demanda::whereIn('status', StatusDemanda::emTriagem())->count(),
+            'instituicoesPendentes' => Instituicao::where('status', 'pendente')->count(),
+        ];
+    }
+
+    private function admin(): array
+    {
+        return [
+            'excecoesPendentes' => Milestone::where('status', StatusMilestone::EmRisco->value)->count(),
+        ];
     }
 }

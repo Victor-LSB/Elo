@@ -16,16 +16,11 @@
   }
   .filter-chip.active{ border-color: var(--primary); background: #E3EAF3; color: var(--primary); }
 
-  .demand-list{ display: flex; flex-direction: column; gap: 14px; }
   .demand-card{
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
     padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
   }
-  .demand-main{ min-width: 0; }
-  .demand-top{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
   .demand-card h3{ font-size: 17px; }
-  .demand-meta{ margin-top: 6px; font-size: 13.5px; color: var(--ink-soft); display: flex; gap: 14px; flex-wrap: wrap; }
-  .demand-side{ text-align: right; flex-shrink: 0; }
   .demand-side .go{ font-size: 13.5px; font-weight: 700; color: var(--accent); }
   .demand-side .go:hover{ text-decoration: underline; }
   .empty{ text-align: center; padding: 50px 20px; color: var(--ink-soft); font-size: 14.5px; }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Coordenacao;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TriagemDemandaRequest extends FormRequest
 {
@@ -16,10 +17,10 @@ class TriagemDemandaRequest extends FormRequest
         return [
             'nivel_complexidade' => ['required', 'integer', 'between:1,3'],
             'departamento_id' => ['required', 'exists:departamentos,id'],
-            'professor_id' => ['required', 'exists:users,id'],
-            'horas_min' => ['required', 'integer', 'min:1'],
-            'horas_max' => ['required', 'integer', 'gte:horas_min'],
-            'prazo_candidatura_dias' => ['nullable', 'integer', 'min:1'],
+            'professor_id' => ['required', Rule::exists('users', 'id')->where('papel', 'professor')],
+            'horas_min' => ['required', 'integer', 'min:1', 'max:1000'],
+            'horas_max' => ['required', 'integer', 'gte:horas_min', 'max:1000'],
+            'prazo_candidatura_dias' => ['nullable', 'integer', 'min:1', 'max:255'],
 
             // Checklist ético (RF-06.1)
             'substitui_servico_profissional' => ['required', 'boolean'],
@@ -32,6 +33,7 @@ class TriagemDemandaRequest extends FormRequest
     {
         return [
             'justificativa.required_if' => 'É obrigatório justificar quando a demanda substitui um serviço profissional.',
+            'professor_id.exists' => 'Escolha um professor válido.',
         ];
     }
 }

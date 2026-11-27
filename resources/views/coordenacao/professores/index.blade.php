@@ -19,7 +19,6 @@
   .prof-counts{ display: flex; gap: 18px; text-align: center; }
   .prof-counts .item .n{ font-size: 18px; font-weight: 700; color: var(--ink); }
   .prof-counts .item .l{ font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.03em; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 
   @media (max-width: 760px){
     .prof-card{ flex-direction: column; align-items: flex-start; }

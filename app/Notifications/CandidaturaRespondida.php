@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\StatusCandidatura;
 use App\Models\Candidatura;
 
 /**
@@ -11,15 +12,13 @@ use App\Models\Candidatura;
  */
 class CandidaturaRespondida extends NotificacaoConectaExtensao
 {
-    public function __construct(public Candidatura $candidatura)
-    {
-    }
+    public function __construct(public Candidatura $candidatura) {}
 
     public function titulo(object $notifiable): string
     {
         return match ($this->candidatura->status) {
-            'aprovada' => 'Candidatura aprovada',
-            'rejeitada_automatica' => 'Demanda preenchida por outro grupo',
+            StatusCandidatura::Aprovada->value => 'Candidatura aprovada',
+            StatusCandidatura::RejeitadaAutomatica->value => 'Demanda preenchida por outro grupo',
             default => 'Candidatura não aprovada',
         };
     }
@@ -29,15 +28,15 @@ class CandidaturaRespondida extends NotificacaoConectaExtensao
         $titulo = $this->candidatura->demanda->titulo;
 
         return match ($this->candidatura->status) {
-            'aprovada' => "Seu grupo foi aprovado para a demanda \"{$titulo}\". A execução já pode começar.",
-            'rejeitada_automatica' => "A demanda \"{$titulo}\" foi atribuída a outro grupo. Seu grupo está liberado para novas candidaturas.",
+            StatusCandidatura::Aprovada->value => "Seu grupo foi aprovado para a demanda \"{$titulo}\". A execução já pode começar.",
+            StatusCandidatura::RejeitadaAutomatica->value => "A demanda \"{$titulo}\" foi atribuída a outro grupo. Seu grupo está liberado para novas candidaturas.",
             default => "A candidatura do seu grupo para \"{$titulo}\" não foi aprovada. Seu grupo está liberado para novas candidaturas.",
         };
     }
 
     public function url(object $notifiable): string
     {
-        return $this->candidatura->status === 'aprovada'
+        return $this->candidatura->status === StatusCandidatura::Aprovada->value
             ? route('estudante.horas.index', absolute: false)
             : route('estudante.demandas.index', absolute: false);
     }

@@ -41,7 +41,6 @@
   .cert-card h3{ font-size: 15.5px; }
   .cert-meta{ margin-top: 4px; font-size: 13px; color: var(--ink-soft); display: flex; gap: 12px; flex-wrap: wrap; }
   .cert-hours{ font-weight: 700; color: var(--support); }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 
   @media (max-width: 760px){ .cert-card{ flex-direction: column; align-items: flex-start; } }
 </style>
@@ -105,10 +104,16 @@
             </div>
           @endif
 
-          @if (in_array($milestone->status, ['em_andamento', 'em_risco']))
+          @if ($milestone->aceitaEntrega())
+            @if ($milestone->validacao?->comentario)
+              <div class="status-banner" style="margin-top:12px;">
+                <strong>Ajustes pedidos pelo professor:</strong> {{ $milestone->validacao->comentario }}
+              </div>
+            @endif
             <form method="POST" action="{{ route('estudante.milestones.entrega', $milestone) }}" enctype="multipart/form-data" class="upload-row">
               @csrf
-              <input type="file" name="entrega" required>
+              <input type="file" name="entrega" required
+                     accept="{{ collect(explode(',', \App\Http\Controllers\Estudante\MilestoneController::EXTENSOES_ENTREGA))->map(fn ($e) => '.'.$e)->implode(',') }}">
               <button type="submit" class="btn btn-primary btn-small">Enviar entrega</button>
             </form>
           @endif

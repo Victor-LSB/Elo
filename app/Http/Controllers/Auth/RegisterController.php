@@ -9,7 +9,6 @@ use App\Models\Instituicao;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class RegisterController extends Controller
 {
@@ -21,7 +20,7 @@ class RegisterController extends Controller
         $user = User::create([
             'nome' => $dados['nome'],
             'email' => $dados['email'],
-            'password' => Hash::make($dados['password']),
+            'password' => $dados['password'], // cast 'hashed' no model
             'papel' => 'estudante',
             'curso' => $dados['curso'],
             'matricula' => $dados['matricula'],
@@ -54,7 +53,7 @@ class RegisterController extends Controller
             return User::create([
                 'nome' => $dados['responsavel'],
                 'email' => $dados['email'],
-                'password' => Hash::make($dados['password']),
+                'password' => $dados['password'], // cast 'hashed' no model
                 'papel' => 'instituicao',
                 'instituicao_id' => $instituicao->id,
             ]);

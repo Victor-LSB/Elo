@@ -35,6 +35,18 @@ class Validacao extends Model
         return $this->belongsTo(User::class, 'professor_id');
     }
 
+    /** Apaga as aprovações dadas (nova entrega ou pedido de ajustes). */
+    public function zerarAprovacoes(): void
+    {
+        $this->update([
+            'professor_id' => null,
+            'professor_aprovou' => false,
+            'professor_data' => null,
+            'instituicao_aprovou' => false,
+            'instituicao_data' => null,
+        ]);
+    }
+
     public function aprovarComoProfessor(User $professor): void
     {
         $this->update([

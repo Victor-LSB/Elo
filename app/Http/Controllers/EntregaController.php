@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Milestone;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -14,24 +14,16 @@ use Illuminate\Support\Facades\Storage;
  */
 class EntregaController extends Controller
 {
-    public function show(Milestone $milestone, Request $request)
+    public function show(Milestone $milestone)
     {
+        Gate::authorize('verEntrega', $milestone);
+
         abort_unless($milestone->entrega_path, 404);
-
-        $user = $request->user();
-        $demanda = $milestone->demanda;
-
-        $autorizado = match ($user->papel) {
-            'professor' => $demanda->professor_id === $user->id,
-            'instituicao' => $demanda->instituicao_id === $user->instituicao_id,
-            'estudante' => $demanda->grupoAtivo()?->membros->contains($user->id) ?? false,
-            'admin', 'coordenacao' => true,
-            default => false,
-        };
-
-        abort_unless($autorizado, 403);
         abort_unless(Storage::exists($milestone->entrega_path), 404);
 
-        return Storage::response($milestone->entrega_path);
+        return Storage::download(
+            $milestone->entrega_path,
+            'entrega-milestone-'.$milestone->id.'.'.pathinfo($milestone->entrega_path, PATHINFO_EXTENSION),
+        );
     }
 }

@@ -37,7 +37,6 @@
   .quick-card p{ font-size: 13.5px; }
   .quick-card a.go{ display: inline-block; margin-top: 12px; font-size: 13.5px; font-weight: 700; color: var(--accent); }
   .quick-card a.go:hover{ text-decoration: underline; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 
   @media (max-width: 1100px){ .stats{ grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 760px){
@@ -57,7 +56,7 @@
 @section('content')
   <div class="stats">
     <div class="stat-card">
-      <div class="num">{{ \App\Models\Demanda::whereIn('status', ['aberta_candidatura', 'em_execucao', 'reaberta'])->count() }}</div>
+      <div class="num">{{ \App\Models\Demanda::whereIn('status', \App\Enums\StatusDemanda::ativas())->count() }}</div>
       <div class="label">Demandas ativas</div>
     </div>
     <div class="stat-card">
@@ -86,7 +85,7 @@
         <div class="exc-main">
           <div class="exc-top">
             <span class="badge badge-risco">
-              Em risco há {{ (int) $milestone->updated_at->diffInDays(now()) }} dias
+              Em risco há {{ $milestone->diasEmRisco() }} dias
             </span>
             <h3>Milestone {{ $milestone->ordem }} — {{ $milestone->demanda->titulo }}</h3>
           </div>

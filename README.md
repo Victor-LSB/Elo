@@ -1,58 +1,91 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ConectaExtensão
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plataforma integradora de projetos de extensão: instituições da comunidade cadastram demandas, a coordenação faz a triagem, grupos de estudantes se candidatam e executam o trabalho em milestones validados por professor e instituição. Ao final, as horas viram certificado com verificação pública.
 
-## About Laravel
+Feito em Laravel 13 (PHP 8.3+), Blade e SQLite no desenvolvimento (MySQL em produção, RNF-01).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Como rodar
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Para as notificações saírem, rode também um worker de fila (elas são enviadas pela fila depois do commit):
 
-## Contributing
+```bash
+php artisan queue:work
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+O job de prazos roda uma vez por dia pelo agendador. Em produção, configure o cron do Laravel (`* * * * * php artisan schedule:run`). Para rodar manualmente:
 
-## Code of Conduct
+```bash
+php artisan conectaextensao:verificar-prazos
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Os e-mails vão para o log (`MAIL_MAILER=log`) até que um SMTP seja configurado.
 
-## Security Vulnerabilities
+### Logins de teste (seeder)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+A senha de todos é `password`.
 
-## License
+| Papel | E-mail |
+|---|---|
+| Admin | admin@conectaextensao.test |
+| Coordenação | coordenacao@conectaextensao.test |
+| Professor | marcos@conectaextensao.test, ana.tereza@conectaextensao.test |
+| Instituição | girassol@conectaextensao.test, bancosolidario@conectaextensao.test |
+| Estudante | larissa@, bruno@, julia@, rafael@conectaextensao.test |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Papéis
+
+- **Estudante**: forma grupo (por convite aceito), se candidata a demandas, envia entregas e baixa os certificados.
+- **Instituição**: se cadastra (fica pendente até a coordenação validar), cadastra demandas e valida entregas.
+- **Professor**: aprova ou rejeita candidaturas, define os milestones do nível 3, valida entregas ou pede ajustes.
+- **Coordenação**: valida instituições e faz a triagem das demandas (nível, horas, departamento, professor e checklist ético).
+- **Admin**: cria contas de professor e coordenação, ajusta parâmetros e resolve milestones em risco.
+
+## Fluxo de uma demanda
+
+```
+pendente_triagem ──triagem──▶ aberta_candidatura ──aprovação──▶ em_execucao ──último milestone──▶ concluida
+        │                            ▲                               │
+        └─checklist ético──▶ em_revisao_adicional                    ├─admin: reabrir──▶ reaberta ──aprovação──▶ em_execucao
+                                                                     └─admin: abandonar──▶ abandonada
+```
+
+- **Nível 1/2**: um milestone único. Basta a aprovação do professor **ou** da instituição.
+- **Nível 3**: o professor define os milestones ao aprovar o grupo, e a soma das horas precisa caber na faixa da triagem. Cada entrega precisa da aprovação do professor **e** da instituição.
+- Uma entrega nova ou um pedido de ajustes **zera** as aprovações já dadas.
+- **Horas**: ao concluir um milestone, as horas são creditadas a cada membro do grupo naquele momento (`creditos_horas`). Quem sai do grupo mantém o que já fez, e quem entra depois recebe só os milestones seguintes.
+- **Reabertura**: o admin só pode reabrir depois de `dias_ate_habilitar_reabertura` dias em risco. O grupo original recebe na hora o certificado das horas já creditadas. O novo grupo assume a partir do milestone em risco.
+
+## Parâmetros (Admin → Configurações)
+
+| Chave | Efeito |
+|---|---|
+| `prazo_candidatura_dias` | Prazo padrão (dias úteis) sugerido na triagem |
+| `dias_ate_em_risco` | Tolerância após o prazo do milestone antes de marcá-lo "em risco" |
+| `dias_ate_habilitar_reabertura` | Dias em risco até avisar o admin e liberar a reabertura |
+| `dias_ate_marcar_parada` | Dias sem candidatura até a demanda aparecer como "parada" e a coordenação ser avisada |
+
+Cada alerta do job é enviado uma única vez.
+
+## Estrutura
+
+- `app/Enums`: status de demanda, milestone e candidatura. Use os enums no código, nunca strings soltas.
+- `app/Policies`: quem pode o quê (dono da demanda, professor orientador, membro do grupo…).
+- `app/Models`: as regras de negócio (triagem, dupla validação, créditos, certificados).
+- `app/Console/Commands/VerificarPrazosDemandas.php`: o job diário de prazos.
+- `lang/pt_BR`: mensagens de validação em português.
+
+## Testes
+
+```bash
+php artisan test
+vendor/bin/pint --test   # estilo de código
+```

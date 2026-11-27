@@ -146,6 +146,25 @@
   }
 
   @media (max-width: 980px){ .stats{ grid-template-columns: 1fr 1fr; } }
+  /* Componentes compartilhados entre várias telas (antes repetidos em cada view) */
+  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
+  .demand-list{ display: flex; flex-direction: column; gap: 14px; }
+  .demand-main{ min-width: 0; }
+  .demand-meta{ margin-top: 6px; font-size: 13.5px; color: var(--ink-soft); display: flex; gap: 14px; flex-wrap: wrap; }
+  .demand-top{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .demand-side{ text-align: right; flex-shrink: 0; }
+
+  /* Paginação */
+  .paginacao{ display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; font-size: 14px; }
+  .pag-item{ padding: 7px 14px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; color: var(--accent); }
+  .pag-item:hover{ background: var(--accent-soft); }
+  .pag-item.desativado{ color: var(--ink-soft); opacity: 0.55; pointer-events: none; }
+  .pag-info{ color: var(--ink-soft); }
+
+  /* Opção de formulário indisponível e campo numérico inline */
+  .radio-opt.desativado{ opacity: 0.55; cursor: not-allowed; }
+  .dias-extras{ width: 64px; padding: 2px 6px; font: inherit; border: 1px solid var(--border); }
+
   @media (max-width: 760px){
     .sidebar{ display: none; }
     .content{ padding: 22px 18px 40px; }

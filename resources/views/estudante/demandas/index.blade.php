@@ -31,17 +31,12 @@
     border: 1.5px solid var(--border); border-radius: 3px; background: var(--surface); color: var(--ink-soft);
   }
 
-  .demand-list{ display: flex; flex-direction: column; gap: 14px; }
   .demand-card{
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
     padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
   }
-  .demand-main{ min-width: 0; }
-  .demand-top{ display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
   .demand-card h3{ font-size: 17px; }
-  .demand-meta{ margin-top: 6px; font-size: 13.5px; color: var(--ink-soft); display: flex; gap: 14px; flex-wrap: wrap; }
   .stopped-tag{ margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--danger); }
-  .demand-side{ text-align: right; flex-shrink: 0; }
   .demand-side .go{ font-size: 13.5px; font-weight: 700; color: var(--accent); }
   .demand-side .go:hover{ text-decoration: underline; }
 
@@ -105,11 +100,14 @@
             <span>Nível {{ $demanda->nivel_complexidade }} · {{ $demanda->area_sugerida }}</span>
             <span>{{ $demanda->instituicao->nome }}</span>
             <span>{{ $demanda->horas_min }}–{{ $demanda->horas_max }}h</span>
-            <span>{{ $demanda->candidaturas()->count() }} candidatura(s)</span>
+            <span>{{ $demanda->candidaturas_count }} candidatura(s)</span>
+            @if ($demanda->status === 'reaberta')
+              <span>Reaberta para continuação</span>
+            @endif
           </div>
-          @if ($demanda->prazoCandidaturaVencido())
+          @if ($demanda->candidaturas_count === 0 && $demanda->diasAbertaParaCandidatura() >= $diasParaParada)
             <div class="stopped-tag">
-              Parada há {{ (int) $demanda->data_abertura_candidatura->diffInDays(now()) }} dias sem candidatura
+              Parada há {{ $demanda->diasAbertaParaCandidatura() }} dias sem candidatura
             </div>
           @endif
         </div>

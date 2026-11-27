@@ -44,8 +44,7 @@
 @section('content')
   @php
     $demanda = $milestone->demanda;
-    $grupo = $demanda->grupoAtivo();
-    $horasCreditadas = $demanda->milestones()->where('status', 'concluido')->sum('horas_creditadas');
+    $horasCreditadas = $demanda->milestones->where('status', 'concluido')->sum('horas_creditadas');
     $auditorias = \App\Models\Auditoria::where('auditavel_type', \App\Models\Milestone::class)
         ->where('auditavel_id', $milestone->id)
         ->orderBy('created_at')
@@ -55,7 +54,7 @@
   <div class="card">
     <h2>Linha do tempo</h2>
     <div class="timeline">
-      @foreach ($demanda->milestones()->where('status', 'concluido')->get() as $concluido)
+      @foreach ($demanda->milestones->where('status', 'concluido') as $concluido)
         <div class="tl-item">
           <div class="tl-date">{{ $concluido->data_conclusao?->format('d/m') ?? '—' }}</div>
           <div class="tl-text">
@@ -77,9 +76,9 @@
         </div>
       @endforeach
       <div class="tl-item risk">
-        <div class="tl-date">{{ $milestone->updated_at->format('d/m') }}</div>
+        <div class="tl-date">{{ ($milestone->em_risco_desde ?? $milestone->updated_at)->format('d/m') }}</div>
         <div class="tl-text">
-          {{ (int) $milestone->updated_at->diffInDays(now()) }} dias em risco sem resposta do grupo — orientador e admin notificados.
+          {{ $milestone->diasEmRisco() }} dias em risco sem resposta do grupo{{ $milestone->alerta_risco_prolongado_em ? ' — orientador e admin notificados' : '' }}.
         </div>
       </div>
     </div>
@@ -101,28 +100,35 @@
     <div class="card">
       <h2>O que fazer com o milestone remanescente?</h2>
       <div class="radio-pick">
-        <label class="radio-opt active">
-          <input type="radio" name="decisao" value="reabrir" checked>
+        <label class="radio-opt {{ $podeReabrir ? 'active' : 'desativado' }}">
+          <input type="radio" name="decisao" value="reabrir" @checked($podeReabrir) @disabled(! $podeReabrir)>
           <div>
             <div class="opt-title">Reabrir para outro grupo</div>
             <div class="opt-desc">
               O milestone {{ $milestone->ordem }} (e os seguintes) volta para "aberta p/ candidatura".
-              As {{ $horasCreditadas }}h do grupo original ficam garantidas no histórico dele.
+              As {{ $horasCreditadas }}h do grupo original ficam garantidas e viram certificado agora.
+              @unless ($podeReabrir)
+                <br><strong>Disponível após {{ $diasParaReabrir }} dias em risco (hoje: {{ $milestone->diasEmRisco() }}).</strong>
+              @endunless
             </div>
           </div>
         </label>
-        <label class="radio-opt">
-          <input type="radio" name="decisao" value="mais_prazo">
+        <label class="radio-opt {{ $podeReabrir ? '' : 'active' }}">
+          <input type="radio" name="decisao" value="mais_prazo" @checked(! $podeReabrir)>
           <div>
             <div class="opt-title">Dar mais prazo ao grupo atual</div>
-            <div class="opt-desc">Concede mais 7 dias ao grupo antes de decidir pela reabertura.</div>
+            <div class="opt-desc">
+              Concede mais
+              <input type="number" name="dias_extras" value="{{ old('dias_extras', 7) }}" min="1" max="90" class="dias-extras" aria-label="Dias extras">
+              dias ao grupo antes de decidir pela reabertura.
+            </div>
           </div>
         </label>
         <label class="radio-opt">
           <input type="radio" name="decisao" value="abandonar">
           <div>
             <div class="opt-title">Marcar demanda como abandonada</div>
-            <div class="opt-desc">Encerra a demanda sem concluir; a instituição pode cadastrar novamente depois.</div>
+            <div class="opt-desc">Encerra a demanda sem concluir; as horas já creditadas viram certificado e a instituição pode cadastrar novamente depois.</div>
           </div>
         </label>
       </div>
@@ -142,7 +148,7 @@
 
 @push('scripts')
 <script>
-  document.querySelectorAll('.radio-opt input').forEach(input => {
+  document.querySelectorAll('.radio-opt input[type=radio]').forEach(input => {
     input.addEventListener('change', () => {
       document.querySelectorAll('.radio-opt').forEach(o => o.classList.remove('active'));
       input.closest('.radio-opt').classList.add('active');

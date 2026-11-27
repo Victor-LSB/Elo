@@ -24,7 +24,6 @@
   }
   .candidatura-actions{ margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
   .resolved-badge{ font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 3px; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 </style>
 @endpush
 

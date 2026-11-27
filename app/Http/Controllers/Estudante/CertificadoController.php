@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Estudante;
 
 use App\Http\Controllers\Controller;
 use App\Models\Certificado;
+use App\Models\CreditoHora;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class CertificadoController extends Controller
@@ -14,7 +17,11 @@ class CertificadoController extends Controller
     /** Gera o PDF na hora, a partir dos dados atuais — nada é salvo em disco. */
     public function pdf(Certificado $certificado, Request $request)
     {
-        abort_unless($certificado->estudante_id === $request->user()->id, 403);
+        Gate::authorize('baixar', $certificado);
+
+        // Dependência declarada no composer.json; se o vendor estiver
+        // desatualizado, falha com uma mensagem clara em vez de erro 500.
+        abort_unless(class_exists(Dompdf::class), 503, 'Geração de PDF indisponível: execute "composer install".');
 
         $certificado->load([
             'estudante',
@@ -25,13 +32,24 @@ class CertificadoController extends Controller
             'demanda.milestones',
         ]);
 
+        // A data de início é a da candidatura aprovada do grupo do estudante
+        // (pode não ser a atual, se a demanda foi reaberta para outro grupo).
+        $grupoIds = CreditoHora::where('estudante_id', $certificado->estudante_id)
+            ->whereIn('milestone_id', $certificado->demanda->milestones->pluck('id'))
+            ->pluck('grupo_id');
+        $inicio = $certificado->demanda->candidaturas()
+            ->whereIn('grupo_id', $grupoIds)
+            ->whereNotNull('data_resposta')
+            ->oldest('data_resposta')
+            ->value('data_resposta');
+
         $demanda = $certificado->demanda;
 
         $html = view('certificados.pdf', [
             'certificado' => $certificado,
             'estudante' => $certificado->estudante,
             'demanda' => $demanda,
-            'inicio' => $demanda->candidaturaAprovada?->data_resposta,
+            'inicio' => $inicio ? Carbon::parse($inicio) : $demanda->candidaturaAprovada?->data_resposta,
             'fim' => $demanda->milestones->max('data_conclusao') ?? $certificado->data_emissao,
             'urlVerificacao' => route('certificados.verificar', $certificado->codigo),
         ])->render();

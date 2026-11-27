@@ -57,7 +57,6 @@
   .grupo-head::after{ content: "▾"; color: var(--ink-soft); font-size: 14px; margin-left: 4px; }
   .grupo:not([open]) .grupo-head::after{ content: "▸"; }
   .clip{ width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 </style>
 @endpush
 

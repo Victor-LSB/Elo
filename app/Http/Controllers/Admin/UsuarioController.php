@@ -13,11 +13,12 @@ class UsuarioController extends Controller
         $usuarios = User::with(['departamento', 'instituicao'])
             ->when($request->papel, fn ($q, $papel) => $q->where('papel', $papel))
             ->when($request->busca, fn ($q, $busca) => $q->where(fn ($q2) => $q2
-                ->where('nome', 'like', "%{$busca}%")
-                ->orWhere('email', 'like', "%{$busca}%")))
+                ->where('nome', 'like', '%'.addcslashes($busca, '%_\\').'%')
+                ->orWhere('email', 'like', '%'.addcslashes($busca, '%_\\').'%')))
             ->orderBy('papel')
             ->orderBy('nome')
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
 
         return view('admin.usuarios.index', [
             'usuarios' => $usuarios,

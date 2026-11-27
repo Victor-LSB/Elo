@@ -7,10 +7,10 @@ use App\Http\Controllers\Admin\UsuarioController as AdminUsuarioController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CertificadoVerificacaoController;
 use App\Http\Controllers\Coordenacao\InstituicaoController as CoordInstituicaoController;
 use App\Http\Controllers\Coordenacao\ProfessorController as CoordProfessorController;
 use App\Http\Controllers\Coordenacao\TriagemController;
-use App\Http\Controllers\CertificadoVerificacaoController;
 use App\Http\Controllers\EntregaController;
 use App\Http\Controllers\Estudante\CertificadoController;
 use App\Http\Controllers\Estudante\DemandaController as EstudanteDemandaController;
@@ -27,13 +27,13 @@ use Illuminate\Support\Facades\Route;
 // ---------- Público ----------
 Route::view('/', 'landing')->name('landing');
 Route::view('/login', 'auth.login')->name('login');
-Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 Route::get('/esqueci-senha', [PasswordResetController::class, 'requestForm'])->name('password.request');
-Route::post('/esqueci-senha', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+Route::post('/esqueci-senha', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:senha')->name('password.email');
 Route::get('/redefinir-senha/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
-Route::post('/redefinir-senha', [PasswordResetController::class, 'reset'])->name('password.update');
+Route::post('/redefinir-senha', [PasswordResetController::class, 'reset'])->middleware('throttle:senha')->name('password.update');
 
 // ---------- Notificações (RF-07.1) — comuns a todos os papéis ----------
 Route::middleware('auth')->group(function () {
@@ -46,13 +46,15 @@ Route::middleware('auth')->group(function () {
 });
 
 // Verificação pública de autenticidade (qualquer pessoa com o código, ex.: quem recebeu o certificado)
-Route::get('/certificados/verificar/{codigo}', [CertificadoVerificacaoController::class, 'show'])->name('certificados.verificar');
+Route::get('/certificados/verificar/{codigo}', [CertificadoVerificacaoController::class, 'show'])
+    ->middleware('throttle:verificacao')
+    ->name('certificados.verificar');
 
 Route::view('/cadastro', 'auth.cadastro')->name('cadastro');
 Route::view('/cadastro/estudante', 'auth.cadastro-estudante')->name('cadastro.estudante.form');
-Route::post('/cadastro/estudante', [RegisterController::class, 'estudante'])->name('cadastro.estudante');
+Route::post('/cadastro/estudante', [RegisterController::class, 'estudante'])->middleware('throttle:cadastro')->name('cadastro.estudante');
 Route::view('/cadastro/instituicao', 'auth.cadastro-instituicao')->name('cadastro.instituicao.form');
-Route::post('/cadastro/instituicao', [RegisterController::class, 'instituicao'])->name('cadastro.instituicao');
+Route::post('/cadastro/instituicao', [RegisterController::class, 'instituicao'])->middleware('throttle:cadastro')->name('cadastro.instituicao');
 Route::view('/cadastro/pendente', 'auth.cadastro-pendente')->name('cadastro.pendente');
 
 // ---------- Estudante (RF-01.3, RF-03) ----------

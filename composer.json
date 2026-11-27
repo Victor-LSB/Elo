@@ -3,10 +3,15 @@
     "name": "univali/conectaextensao",
     "type": "project",
     "description": "ConectaExtensao — Plataforma Integradora de Projetos de Extensão",
-    "keywords": ["laravel", "extensao", "univali"],
+    "keywords": [
+        "laravel",
+        "extensao",
+        "univali"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "dompdf/dompdf": "^3.1",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
     },

@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Instituicao;
 
+use App\Enums\StatusDemanda;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Instituicao\StoreDemandaRequest;
 use App\Models\Auditoria;
 use App\Models\Demanda;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class DemandaController extends Controller
 {
@@ -28,26 +30,21 @@ class DemandaController extends Controller
         $demanda = Demanda::create([
             ...$request->validated(),
             'instituicao_id' => $request->user()->instituicao_id,
-            'status' => 'pendente_triagem',
+            'status' => StatusDemanda::PendenteTriagem->value,
         ]);
 
-        Auditoria::registrar($demanda, null, 'pendente_triagem', $request->user());
+        Auditoria::registrar($demanda, null, StatusDemanda::PendenteTriagem->value, $request->user());
 
         return redirect()->route('instituicao.demandas.index')
             ->with('status', 'Demanda enviada para triagem da coordenação.');
     }
 
-    public function show(Demanda $demanda, Request $request)
+    public function show(Demanda $demanda)
     {
-        $this->autorizarPropria($demanda, $request);
+        Gate::authorize('verComoInstituicao', $demanda);
 
         return view('instituicao.demandas.show', [
             'demanda' => $demanda->load(['milestones.validacao', 'candidaturaAprovada.grupo.membros', 'checklistEtico']),
         ]);
-    }
-
-    private function autorizarPropria(Demanda $demanda, Request $request): void
-    {
-        abort_unless($demanda->instituicao_id === $request->user()->instituicao_id, 403);
     }
 }

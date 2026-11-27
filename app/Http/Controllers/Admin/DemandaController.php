@@ -13,7 +13,8 @@ class DemandaController extends Controller
         $demandas = Demanda::with(['instituicao', 'professor', 'departamento'])
             ->when($request->status, fn ($q, $status) => $q->where('status', $status))
             ->latest()
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
 
         return view('admin.demandas.index', [
             'demandas' => $demandas,

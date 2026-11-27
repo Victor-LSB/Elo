@@ -1,47 +1,22 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Guia para agentes de código — ConectaExtensão
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Leia o `README.md` primeiro: ele descreve os papéis, o fluxo de status e os parâmetros.
 
-## Prerequisites
+## Convenções
 
-Verify that PHP and Composer are available:
+- Laravel 13, PHP 8.3, Blade sem framework de CSS. Os estilos compartilhados ficam em `resources/views/partials/dashboard-styles.blade.php`, e os específicos de cada tela vão em `@push('estilos')`.
+- O código, os nomes e as mensagens são em **português**.
+- Status: use `App\Enums\StatusDemanda`, `StatusMilestone` e `StatusCandidatura` (`->value` ao gravar/consultar). As views ainda comparam com as strings, que são os mesmos valores do banco.
+- Autorização: use Policies em `app/Policies` com `Gate::authorize()`. O middleware `role:` só restringe o papel da rota.
+- Operações que conferem uma regra e depois gravam (candidatar, aprovar, validar, aceitar convite) rodam em `DB::transaction` com `lockForUpdate()`.
+- As notificações estendem `NotificacaoConectaExtensao`, que vai para a fila depois do commit.
+- As horas são creditadas em `creditos_horas` quando cada milestone é concluído. O certificado é a soma desses créditos (`Demanda::emitirCertificados()`).
 
-```sh
-php -v
-composer -V
+## Antes de terminar uma mudança
+
+```bash
+php artisan test
+vendor/bin/pint --dirty
 ```
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+Todo bug corrigido ganha um teste em `tests/Feature`. O helper `Tests\MontaCenario` monta os cenários sem factories.

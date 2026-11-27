@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\StatusCandidatura;
+use App\Enums\StatusDemanda;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -38,22 +40,22 @@ class Grupo extends Model
     public function temEngajamentoAtivo(): bool
     {
         return $this->candidaturas()
-            ->whereIn('status', ['pendente'])
+            ->where('status', StatusCandidatura::Pendente->value)
             ->exists()
             ||
             Demanda::whereHas('candidaturaAprovada', function ($q) {
                 $q->where('grupo_id', $this->id);
             })
-            ->whereIn('status', ['em_execucao'])
-            ->exists();
+                ->where('status', StatusDemanda::EmExecucao->value)
+                ->exists();
     }
 
     /** A demanda em que o grupo está atualmente engajado (se houver). */
     public function demandaAtiva(): ?Demanda
     {
         $candidaturaAtiva = $this->candidaturas()
-            ->whereIn('status', ['pendente', 'aprovada'])
-            ->whereHas('demanda', fn ($q) => $q->whereIn('status', ['aberta_candidatura', 'em_execucao']))
+            ->whereIn('status', [StatusCandidatura::Pendente->value, StatusCandidatura::Aprovada->value])
+            ->whereHas('demanda', fn ($q) => $q->whereIn('status', StatusDemanda::ativas()))
             ->latest()
             ->first();
 

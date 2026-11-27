@@ -21,13 +21,12 @@
   .demand-top{ display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .demand-top h3{ font-size: 15.5px; }
   .demand-meta{ margin-top: 6px; font-size: 13px; color: var(--ink-soft); display: flex; gap: 14px; flex-wrap: wrap; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 </style>
 @endpush
 
 @section('topbar')
   <h1>Todas as demandas</h1>
-  <p class="sub">Visão geral de todas as demandas cadastradas na plataforma — {{ $demandas->count() }} no total.</p>
+  <p class="sub">Visão geral de todas as demandas cadastradas na plataforma — {{ $demandas->total() }} no total.</p>
 @endsection
 
 @section('content')
@@ -71,4 +70,6 @@
   @empty
     <div class="empty">Nenhuma demanda encontrada com esse filtro.</div>
   @endforelse
+
+  {{ $demandas->links() }}
 @endsection

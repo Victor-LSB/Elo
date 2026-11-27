@@ -8,7 +8,10 @@ use App\Models\Grupo;
 use App\Models\User;
 use App\Notifications\ConviteGrupoRecebido;
 use App\Notifications\ConviteGrupoRespondido;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class GrupoController extends Controller
 {
@@ -42,13 +45,19 @@ class GrupoController extends Controller
     {
         $request->validate(['nome' => ['required', 'string', 'max:100']]);
 
-        abort_if($request->user()->grupos()->exists(), 422, 'Você já faz parte de um grupo.');
+        $user = $request->user();
 
-        $grupo = Grupo::create([
-            'nome' => $request->nome,
-            'criado_por' => $request->user()->id,
-        ]);
-        $grupo->membros()->attach($request->user()->id);
+        try {
+            DB::transaction(function () use ($request, $user) {
+                abort_if($user->grupos()->exists(), 422, 'Você já faz parte de um grupo.');
+
+                $grupo = Grupo::create(['nome' => $request->nome, 'criado_por' => $user->id]);
+                $grupo->membros()->attach($user->id);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dois envios simultâneos: o índice único de grupo_membros barrou o segundo.
+            abort(422, 'Você já faz parte de um grupo.');
+        }
 
         return redirect()->route('estudante.grupo.show');
     }
@@ -56,9 +65,9 @@ class GrupoController extends Controller
     /** Convida outro estudante por matrícula ou e-mail — o convite precisa ser aceito. */
     public function convidar(Request $request)
     {
-        $request->validate(['identificador' => ['required', 'string']]);
+        $request->validate(['identificador' => ['required', 'string', 'max:255']]);
 
-        $grupo = $request->user()->grupos()->first();
+        $grupo = $request->user()->grupoAtual();
         abort_unless($grupo, 404);
 
         $convidado = User::where('papel', 'estudante')
@@ -109,15 +118,33 @@ class GrupoController extends Controller
     /** O estudante convidado aceita o convite e entra no grupo. */
     public function aceitarConvite(ConviteGrupo $convite, Request $request)
     {
-        abort_unless($convite->estudante_id === $request->user()->id, 403);
-        abort_unless($convite->isPendente(), 422);
+        Gate::authorize('responder', $convite);
 
-        if ($request->user()->grupos()->exists()) {
-            return back()->withErrors(['convite' => 'Você já faz parte de um grupo. Saia dele antes de aceitar outro convite.']);
+        $erro = null;
+
+        try {
+            DB::transaction(function () use ($convite, $request, &$erro) {
+                $convite = ConviteGrupo::whereKey($convite->id)->lockForUpdate()->firstOrFail();
+                abort_unless($convite->isPendente(), 422, 'Este convite já foi respondido.');
+
+                if ($request->user()->grupos()->exists()) {
+                    $erro = 'Você já faz parte de um grupo. Saia dele antes de aceitar outro convite.';
+
+                    return;
+                }
+
+                $convite->aceitar();
+            });
+        } catch (UniqueConstraintViolationException) {
+            $erro = 'Você já faz parte de um grupo. Saia dele antes de aceitar outro convite.';
         }
 
-        $convite->aceitar();
-        $convite->convidadoPor->notify(new ConviteGrupoRespondido($convite->refresh()));
+        if ($erro) {
+            return back()->withErrors(['convite' => $erro]);
+        }
+
+        $convite->refresh();
+        $convite->convidadoPor->notify(new ConviteGrupoRespondido($convite));
 
         return redirect()->route('estudante.grupo.show')->with('status', "Você entrou no grupo \"{$convite->grupo->nome}\".");
     }
@@ -125,8 +152,8 @@ class GrupoController extends Controller
     /** O estudante convidado recusa o convite. */
     public function recusarConvite(ConviteGrupo $convite, Request $request)
     {
-        abort_unless($convite->estudante_id === $request->user()->id, 403);
-        abort_unless($convite->isPendente(), 422);
+        Gate::authorize('responder', $convite);
+        abort_unless($convite->isPendente(), 422, 'Este convite já foi respondido.');
 
         $convite->recusar();
         $convite->convidadoPor->notify(new ConviteGrupoRespondido($convite->refresh()));
@@ -134,14 +161,33 @@ class GrupoController extends Controller
         return back()->with('status', 'Convite recusado.');
     }
 
-    /** Sai do grupo — não afeta horas já creditadas (certificados já emitidos). */
+    /**
+     * Sai do grupo. As horas dos milestones já concluídos continuam
+     * creditadas ao estudante e entram no certificado quando a demanda
+     * terminar (ou for reaberta para outro grupo).
+     */
     public function saidaDoGrupo(Request $request)
     {
-        $grupo = $request->user()->grupos()->first();
+        $grupo = $request->user()->grupoAtual();
         abort_unless($grupo, 404);
+
+        if ($grupo->membros()->count() === 1 && $grupo->temEngajamentoAtivo()) {
+            return back()->withErrors([
+                'grupo' => 'Você é o último membro e o grupo tem uma candidatura ou demanda em andamento. '
+                    .'Convide alguém antes de sair ou fale com o professor responsável.',
+            ]);
+        }
 
         $grupo->membros()->detach($request->user()->id);
 
-        return redirect()->route('estudante.demandas.index');
+        if (! $grupo->membros()->exists()) {
+            // Grupo vazio: convites pendentes enviados por ele perdem o sentido.
+            ConviteGrupo::where('grupo_id', $grupo->id)
+                ->where('status', 'pendente')
+                ->update(['status' => 'cancelado', 'respondido_em' => now()]);
+        }
+
+        return redirect()->route('estudante.demandas.index')
+            ->with('status', "Você saiu do grupo \"{$grupo->nome}\".");
     }
 }

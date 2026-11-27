@@ -39,7 +39,6 @@
     padding: 9px 11px; font-size: 13.5px; font-family: 'Source Sans 3', sans-serif;
     border: 1.5px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--ink); width: 100%;
   }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 
   @media (max-width: 760px){
     .candidatura-actions{ flex-direction: column; }
@@ -79,17 +78,35 @@
         @if ($candidatura->status === 'pendente')
           <form method="POST" action="{{ route('professor.candidaturas.aprovar', $candidatura) }}" style="flex:1;">
             @csrf
-            @if ($demanda->isNivel3())
+            @if ($demanda->milestones->isNotEmpty())
+              <div class="milestones-box">
+                <h4>Demanda reaberta</h4>
+                <p style="font-size:12.5px;">
+                  Os milestones já existem: o grupo assume a partir do primeiro não concluído.
+                  Se o prazo dele já passou, informe um novo (opcional — padrão: 30 dias).
+                </p>
+                <input type="date" name="prazo" min="{{ now()->addDay()->toDateString() }}" aria-label="Novo prazo">
+              </div>
+            @elseif ($demanda->isNivel3())
               <div class="milestones-box">
                 <h4>Milestones da demanda (obrigatório para Nível 3)</h4>
-                <p style="font-size:12.5px;">Defina título, horas e prazo de cada etapa. Elas são criadas ao aprovar o grupo.</p>
-                @for ($i = 0; $i < 3; $i++)
+                <p style="font-size:12.5px;">
+                  Defina título, horas e prazo de cada etapa (linhas em branco são ignoradas).
+                  A soma das horas precisa ficar entre {{ $demanda->horas_min }}h e {{ $demanda->horas_max }}h.
+                </p>
+                @for ($i = 0; $i < 5; $i++)
                   <div class="milestone-linha">
-                    <input type="text" name="milestones[{{ $i }}][titulo]" placeholder="Título do milestone {{ $i + 1 }}" {{ $i === 0 ? 'required' : '' }}>
-                    <input type="number" name="milestones[{{ $i }}][horas_creditadas]" placeholder="Horas" min="1" {{ $i === 0 ? 'required' : '' }}>
-                    <input type="date" name="milestones[{{ $i }}][prazo]" {{ $i === 0 ? 'required' : '' }}>
+                    <input type="text" name="milestones[{{ $i }}][titulo]" value="{{ old("milestones.$i.titulo") }}" placeholder="Título do milestone {{ $i + 1 }}" {{ $i === 0 ? 'required' : '' }}>
+                    <input type="number" name="milestones[{{ $i }}][horas_creditadas]" value="{{ old("milestones.$i.horas_creditadas") }}" placeholder="Horas" min="1" {{ $i === 0 ? 'required' : '' }}>
+                    <input type="date" name="milestones[{{ $i }}][prazo]" value="{{ old("milestones.$i.prazo") }}" min="{{ now()->addDay()->toDateString() }}" {{ $i === 0 ? 'required' : '' }}>
                   </div>
                 @endfor
+              </div>
+            @else
+              <div class="milestones-box">
+                <h4>Prazo de entrega</h4>
+                <p style="font-size:12.5px;">Opcional — se ficar em branco, o grupo tem 30 dias.</p>
+                <input type="date" name="prazo" min="{{ now()->addDay()->toDateString() }}" aria-label="Prazo de entrega">
               </div>
             @endif
             <button type="submit" class="btn btn-approve" style="margin-top:14px;">Aprovar grupo</button>

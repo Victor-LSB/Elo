@@ -125,9 +125,9 @@
       <div class="field">
         <label for="prazo_candidatura_dias">Prazo para candidatura (dias úteis)</label>
         <select id="prazo_candidatura_dias" name="prazo_candidatura_dias">
-          @foreach ([5, 10, 15] as $dias)
-            <option value="{{ $dias }}" @selected(old('prazo_candidatura_dias', 5) == $dias)>
-              {{ $dias }} dias úteis{{ $dias === 5 ? ' (padrão)' : '' }}
+          @foreach (collect([5, 10, 15, $prazoPadrao])->unique()->sort() as $dias)
+            <option value="{{ $dias }}" @selected(old('prazo_candidatura_dias', $prazoPadrao) == $dias)>
+              {{ $dias }} dias úteis{{ $dias === $prazoPadrao ? ' (padrão)' : '' }}
             </option>
           @endforeach
         </select>

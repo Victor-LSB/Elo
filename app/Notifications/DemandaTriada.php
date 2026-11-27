@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\StatusDemanda;
 use App\Models\Demanda;
 
 /**
@@ -11,13 +12,11 @@ use App\Models\Demanda;
  */
 class DemandaTriada extends NotificacaoConectaExtensao
 {
-    public function __construct(public Demanda $demanda)
-    {
-    }
+    public function __construct(public Demanda $demanda) {}
 
     public function titulo(object $notifiable): string
     {
-        if ($this->demanda->status === 'em_revisao_adicional') {
+        if ($this->demanda->status === StatusDemanda::EmRevisaoAdicional->value) {
             return 'Demanda sinalizada para revisão';
         }
 
@@ -30,7 +29,7 @@ class DemandaTriada extends NotificacaoConectaExtensao
     {
         $titulo = "\"{$this->demanda->titulo}\"";
 
-        if ($this->demanda->status === 'em_revisao_adicional') {
+        if ($this->demanda->status === StatusDemanda::EmRevisaoAdicional->value) {
             return "A demanda {$titulo} foi sinalizada no checklist ético e passará por revisão adicional antes de ser publicada.";
         }
 

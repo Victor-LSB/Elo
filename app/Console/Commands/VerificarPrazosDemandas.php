@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\StatusDemanda;
+use App\Enums\StatusMilestone;
 use App\Models\Auditoria;
 use App\Models\Configuracao;
 use App\Models\Demanda;
@@ -18,7 +20,7 @@ class VerificarPrazosDemandas extends Command
 
     protected $description = 'RF-04.3/04.4 e RNF-04: marca milestones vencidos como "em risco", '
         .'notifica orientador/admin após o período adicional, e sinaliza demandas '
-        .'sem candidatura como "paradas".';
+        .'sem candidatura como "paradas". Cada alerta é enviado uma única vez.';
 
     public function handle(): int
     {
@@ -30,21 +32,23 @@ class VerificarPrazosDemandas extends Command
     }
 
     /**
-     * RF-04.3: job agendado marca "em risco" milestones vencidos sem
-     * atualização, e avisa o grupo e o orientador (RF-07.1).
+     * RF-04.3: milestones com prazo vencido há mais de "dias_ate_em_risco"
+     * dias sem entrega viram "em risco"; grupo e orientador são avisados.
      */
     private function marcarMilestonesEmRisco(): void
     {
-        Milestone::where('status', 'em_andamento')
-            ->where('prazo', '<', now())
+        $tolerancia = (int) Configuracao::get('dias_ate_em_risco');
+
+        Milestone::where('status', StatusMilestone::EmAndamento->value)
+            ->whereDate('prazo', '<', now()->subDays($tolerancia)->toDateString())
             ->with('demanda.professor')
             ->get()
-            ->each(function (Milestone $m) {
-                if (! $m->marcarEmRiscoSeVencido()) {
+            ->each(function (Milestone $m) use ($tolerancia) {
+                if (! $m->marcarEmRiscoSeVencido($tolerancia)) {
                     return;
                 }
 
-                Auditoria::registrar($m, 'em_andamento', 'em_risco');
+                Auditoria::registrar($m, StatusMilestone::EmAndamento->value, StatusMilestone::EmRisco->value);
 
                 $notificacao = new MilestoneEmRisco($m);
                 $m->demanda->grupoAtivo()?->notificarMembros($notificacao);
@@ -55,22 +59,30 @@ class VerificarPrazosDemandas extends Command
     }
 
     /**
-     * RF-04.4: após dias_ate_habilitar_reabertura em risco sem resposta,
-     * notifica orientador e admin (RF-07.1). A decisão de reabrir continua
-     * manual, no painel do admin (Admin\ExcecaoController).
+     * RF-04.4: após "dias_ate_habilitar_reabertura" dias em risco sem
+     * resposta, avisa orientador e admin (uma vez). A decisão de reabrir
+     * continua manual, no painel do admin (Admin\ExcecaoController).
      */
     private function notificarRiscoProlongado(): void
     {
         $diasLimite = (int) Configuracao::get('dias_ate_habilitar_reabertura');
         $admins = User::where('papel', 'admin')->get();
 
-        Milestone::where('status', 'em_risco')
-            ->where('updated_at', '<', now()->subDays($diasLimite))
+        Milestone::where('status', StatusMilestone::EmRisco->value)
+            ->whereNull('alerta_risco_prolongado_em')
+            ->where(fn ($q) => $q
+                ->where('em_risco_desde', '<=', now()->subDays($diasLimite))
+                // milestones que entraram em risco antes desta coluna existir
+                ->orWhere(fn ($q2) => $q2->whereNull('em_risco_desde')->where('updated_at', '<=', now()->subDays($diasLimite))))
             ->with('demanda.professor')
             ->get()
             ->each(function (Milestone $m) use ($admins) {
-                $notificacao = new MilestoneEmRisco($m, riscoProlongado: true);
+                $m->update([
+                    'em_risco_desde' => $m->em_risco_desde ?? $m->updated_at,
+                    'alerta_risco_prolongado_em' => now(),
+                ]);
 
+                $notificacao = new MilestoneEmRisco($m, riscoProlongado: true);
                 $m->demanda->professor?->notify($notificacao);
                 Notification::send($admins, $notificacao);
 
@@ -79,23 +91,23 @@ class VerificarPrazosDemandas extends Command
     }
 
     /**
-     * RF-03.4: demanda sem candidatura no prazo permanece visível com o
-     * indicador de "parada há X dias" (calculado na view a partir de
-     * data_abertura_candidatura). Aqui apenas avisamos a coordenação e a
-     * instituição de que a demanda não está atraindo grupos (RF-07.1).
+     * RF-03.4: demanda sem candidatura há "dias_ate_marcar_parada" dias
+     * fica com o indicador de "parada" na listagem; aqui avisamos a
+     * coordenação e a instituição, uma vez por abertura.
      */
     private function sinalizarDemandasParadas(): void
     {
         $coordenacao = User::where('papel', 'coordenacao')->get();
 
-        Demanda::where('status', 'aberta_candidatura')
-            ->doesntHave('candidaturas')
+        Demanda::whereIn('status', StatusDemanda::aceitamCandidatura())
+            ->whereNull('alerta_parada_em')
             ->with('instituicao.usuario')
             ->get()
-            ->filter(fn (Demanda $d) => $d->prazoCandidaturaVencido())
+            ->filter(fn (Demanda $d) => $d->estaParada())
             ->each(function (Demanda $d) use ($coordenacao) {
-                $notificacao = new DemandaParada($d);
+                $d->update(['alerta_parada_em' => now()]);
 
+                $notificacao = new DemandaParada($d);
                 $d->instituicao->usuario?->notify($notificacao);
                 Notification::send($coordenacao, $notificacao);
 

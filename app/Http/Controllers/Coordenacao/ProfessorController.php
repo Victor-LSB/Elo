@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Coordenacao;
 
+use App\Enums\StatusDemanda;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 
@@ -13,7 +14,7 @@ class ProfessorController extends Controller
             ->with('departamento')
             ->withCount([
                 'demandasComoProfessor as demandas_ativas_count' => function ($query) {
-                    $query->whereIn('status', ['aberta_candidatura', 'em_execucao']);
+                    $query->whereIn('status', StatusDemanda::ativas());
                 },
                 'demandasComoProfessor as demandas_total_count',
             ])

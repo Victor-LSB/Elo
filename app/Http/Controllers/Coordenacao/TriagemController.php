@@ -2,22 +2,23 @@
 
 namespace App\Http\Controllers\Coordenacao;
 
+use App\Enums\StatusDemanda;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Coordenacao\TriagemDemandaRequest;
 use App\Models\Auditoria;
 use App\Models\ChecklistEtico;
+use App\Models\Configuracao;
 use App\Models\Demanda;
 use App\Models\Departamento;
 use App\Models\User;
 use App\Notifications\DemandaTriada;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class TriagemController extends Controller
 {
     public function index()
     {
-        $fila = Demanda::whereIn('status', ['pendente_triagem', 'em_revisao_adicional'])
+        $fila = Demanda::whereIn('status', StatusDemanda::emTriagem())
             ->with('instituicao')
             ->oldest()
             ->get();
@@ -27,12 +28,13 @@ class TriagemController extends Controller
 
     public function show(Demanda $demanda)
     {
-        abort_unless(in_array($demanda->status, ['pendente_triagem', 'em_revisao_adicional']), 404);
+        abort_unless($demanda->emTriagem(), 404);
 
         return view('coordenacao.triagem.show', [
             'demanda' => $demanda->load('instituicao'),
-            'departamentos' => Departamento::all(),
-            'professores' => User::where('papel', 'professor')->get(),
+            'departamentos' => Departamento::orderBy('nome')->get(),
+            'professores' => User::where('papel', 'professor')->orderBy('nome')->get(),
+            'prazoPadrao' => (int) Configuracao::get('prazo_candidatura_dias'),
         ]);
     }
 
@@ -45,6 +47,10 @@ class TriagemController extends Controller
      */
     public function store(TriagemDemandaRequest $request, Demanda $demanda)
     {
+        // Só demandas na fila de triagem podem ser triadas — sem isto, um
+        // POST direto reabriria uma demanda já em execução.
+        abort_unless($demanda->emTriagem(), 422, 'Esta demanda não está aguardando triagem.');
+
         $dados = $request->validated();
         $statusAnterior = $demanda->status;
 
@@ -67,11 +73,11 @@ class TriagemController extends Controller
         // quando a demanda de fato abriu para candidatura.
         $notificacao = new DemandaTriada($demanda);
         $demanda->instituicao->usuario?->notify($notificacao);
-        if ($demanda->status === 'aberta_candidatura') {
+        if ($demanda->aceitaCandidatura()) {
             $demanda->professor?->notify($notificacao);
         }
 
-        $mensagem = $demanda->status === 'em_revisao_adicional'
+        $mensagem = $demanda->status === StatusDemanda::EmRevisaoAdicional->value
             ? 'Demanda sinalizada para revisão adicional pelo checklist ético.'
             : 'Demanda aprovada e aberta para candidatura.';
 

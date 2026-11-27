@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -12,8 +13,13 @@ use Illuminate\Notifications\Notification;
  * Cada subclasse define título, mensagem e a URL de destino; esta classe
  * cuida dos canais e do formato, para que todas as notificações fiquem
  * consistentes no banco e no e-mail.
+ *
+ * As notificações vão para a fila (QUEUE_CONNECTION=database) e só são
+ * despachadas depois do commit da transação: uma falha no envio de e-mail
+ * não desfaz a operação que gerou o aviso. Em produção é preciso manter um
+ * worker rodando (php artisan queue:work).
  */
-abstract class NotificacaoConectaExtensao extends Notification
+abstract class NotificacaoConectaExtensao extends Notification implements ShouldQueueAfterCommit
 {
     use Queueable;
 

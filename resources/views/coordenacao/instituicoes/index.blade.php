@@ -24,7 +24,6 @@
   .inst-card.small{ padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .inst-card.small h3{ font-size: 15.5px; }
   .inst-meta-inline{ font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 
   @media (max-width: 760px){
     .meta-grid{ grid-template-columns: 1fr; }

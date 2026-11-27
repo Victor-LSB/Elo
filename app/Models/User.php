@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -58,11 +57,41 @@ class User extends Authenticatable
         return $this->hasMany(Certificado::class, 'estudante_id');
     }
 
+    public function creditosHoras(): HasMany
+    {
+        return $this->hasMany(CreditoHora::class, 'estudante_id');
+    }
+
+    /** O grupo do estudante (a regra é no máximo um — garantida por índice único). */
+    public function grupoAtual(): ?Grupo
+    {
+        return $this->grupos()->first();
+    }
+
     // ---------- Helpers de papel ----------
 
-    public function isEstudante(): bool { return $this->papel === 'estudante'; }
-    public function isInstituicao(): bool { return $this->papel === 'instituicao'; }
-    public function isProfessor(): bool { return $this->papel === 'professor'; }
-    public function isCoordenacao(): bool { return $this->papel === 'coordenacao'; }
-    public function isAdmin(): bool { return $this->papel === 'admin'; }
+    public function isEstudante(): bool
+    {
+        return $this->papel === 'estudante';
+    }
+
+    public function isInstituicao(): bool
+    {
+        return $this->papel === 'instituicao';
+    }
+
+    public function isProfessor(): bool
+    {
+        return $this->papel === 'professor';
+    }
+
+    public function isCoordenacao(): bool
+    {
+        return $this->papel === 'coordenacao';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->papel === 'admin';
+    }
 }

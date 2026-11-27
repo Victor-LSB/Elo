@@ -31,7 +31,6 @@
   .papel-tag.instituicao{ background: var(--accent-soft); color: #1D3557; }
   .papel-tag.coordenacao{ background: #E3EAF3; color: var(--primary-dark); }
   .papel-tag.admin{ background: var(--danger-soft); color: #7A2626; }
-  .empty{ text-align: center; padding: 40px 20px; color: var(--ink-soft); font-size: 14.5px; }
 
   @media (max-width: 760px){
     .user-row{ flex-direction: column; align-items: flex-start; }
@@ -41,7 +40,7 @@
 
 @section('topbar')
   <h1>Usuários</h1>
-  <p class="sub">Todas as contas cadastradas na plataforma — {{ $usuarios->count() }} no total.</p>
+  <p class="sub">Todas as contas cadastradas na plataforma — {{ $usuarios->total() }} no total.</p>
 @endsection
 
 @section('content')
@@ -76,4 +75,6 @@
   @empty
     <div class="empty">Nenhum usuário encontrado com esse filtro.</div>
   @endforelse
+
+  {{ $usuarios->links() }}
 @endsection

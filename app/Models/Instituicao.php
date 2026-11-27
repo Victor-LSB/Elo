@@ -24,8 +24,20 @@ class Instituicao extends Model
         return $this->hasMany(Demanda::class);
     }
 
-    public function isPendente(): bool { return $this->status === 'pendente'; }
-    public function isAtiva(): bool { return $this->status === 'ativa'; }
+    public function isPendente(): bool
+    {
+        return $this->status === 'pendente';
+    }
+
+    public function isAtiva(): bool
+    {
+        return $this->status === 'ativa';
+    }
+
+    public function isRecusada(): bool
+    {
+        return $this->status === 'recusada';
+    }
 
     public function validar(): void
     {

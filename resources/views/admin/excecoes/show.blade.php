@@ -45,38 +45,37 @@
   @php
     $demanda = $milestone->demanda;
     $horasCreditadas = $demanda->milestones->where('status', 'concluido')->sum('horas_creditadas');
+    $rotulo = fn ($status) => \App\Enums\StatusMilestone::rotuloDe($status);
+
+    // Eventos da linha do tempo, de várias fontes, em ordem cronológica.
+    $eventos = collect();
+    foreach ($demanda->milestones->where('status', 'concluido') as $concluido) {
+        $eventos->push(['data' => $concluido->data_conclusao, 'risco' => false,
+            'texto' => "Milestone {$concluido->ordem} concluído e validado. {$concluido->horas_creditadas}h creditadas."]);
+    }
+    $eventos->push(['data' => $milestone->prazo->copy()->endOfDay(), 'risco' => false,
+        'texto' => "Prazo de entrega do milestone {$milestone->ordem}."]);
     $auditorias = \App\Models\Auditoria::where('auditavel_type', \App\Models\Milestone::class)
-        ->where('auditavel_id', $milestone->id)
-        ->orderBy('created_at')
-        ->get();
+        ->where('auditavel_id', $milestone->id)->get();
+    foreach ($auditorias as $auditoria) {
+        $eventos->push(['data' => $auditoria->created_at, 'risco' => $auditoria->status_novo === 'em_risco',
+            'html' => 'Passou de <strong>'.e($rotulo($auditoria->status_anterior)).'</strong> para <strong>'.e($rotulo($auditoria->status_novo)).'</strong>.'
+                .($auditoria->observacao ? ' '.e($auditoria->observacao) : '')]);
+    }
+    $eventos = $eventos->filter(fn ($e) => $e['data'])->sortBy('data')->values();
   @endphp
 
   <div class="card">
     <h2>Linha do tempo</h2>
     <div class="timeline">
-      @foreach ($demanda->milestones->where('status', 'concluido') as $concluido)
-        <div class="tl-item">
-          <div class="tl-date">{{ $concluido->data_conclusao?->format('d/m') ?? '—' }}</div>
-          <div class="tl-text">
-            Milestone {{ $concluido->ordem }} concluído e validado. {{ $concluido->horas_creditadas }}h creditadas.
-          </div>
-        </div>
-      @endforeach
-      <div class="tl-item">
-        <div class="tl-date">{{ $milestone->prazo->format('d/m') }}</div>
-        <div class="tl-text">Prazo do milestone {{ $milestone->ordem }} definido.</div>
-      </div>
-      @foreach ($auditorias as $auditoria)
-        <div class="tl-item {{ $auditoria->status_novo === 'em_risco' ? 'risk' : '' }}">
-          <div class="tl-date">{{ $auditoria->created_at->format('d/m') }}</div>
-          <div class="tl-text">
-            Status alterado de <strong>{{ $auditoria->status_anterior ?? '—' }}</strong> para <strong>{{ $auditoria->status_novo }}</strong>.
-            {{ $auditoria->observacao }}
-          </div>
+      @foreach ($eventos as $evento)
+        <div class="tl-item {{ $evento['risco'] ? 'risk' : '' }}">
+          <div class="tl-date">{{ $evento['data']->format('d/m') }}</div>
+          <div class="tl-text">{!! $evento['html'] ?? e($evento['texto']) !!}</div>
         </div>
       @endforeach
       <div class="tl-item risk">
-        <div class="tl-date">{{ ($milestone->em_risco_desde ?? $milestone->updated_at)->format('d/m') }}</div>
+        <div class="tl-date">Hoje</div>
         <div class="tl-text">
           {{ $milestone->diasEmRisco() }} dias em risco sem resposta do grupo{{ $milestone->alerta_risco_prolongado_em ? ' — orientador e admin notificados' : '' }}.
         </div>

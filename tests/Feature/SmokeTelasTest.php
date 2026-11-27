@@ -67,7 +67,7 @@ class SmokeTelasTest extends TestCase
                 $out[] = "$s exc {$m->id} {$m->status}";
             }
         }
-        foreach (['/', '/login', '/cadastro', '/cadastro/estudante', '/cadastro/instituicao', '/esqueci-senha'] as $url) {
+        foreach (['/', '/termos', '/login', '/cadastro', '/cadastro/estudante', '/cadastro/instituicao', '/esqueci-senha'] as $url) {
             auth()->logout();
             $s = $this->get($url)->status();
             if ($s !== 200) {

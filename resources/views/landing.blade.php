@@ -491,7 +491,7 @@
         </div>
       </div>
       <div class="hero-card">
-        <span class="hero-card-tag">Nível 2 · Educação</span>
+        <span class="hero-card-tag">Nível 3 · Tecnologia</span>
         <h3>Sistema de cadastro de beneficiários</h3>
         <p>ONG Girassol precisa organizar o cadastro de famílias atendidas, hoje feito em papel.</p>
         <div class="hero-card-meta">
@@ -658,6 +658,7 @@
         <li><a href="{{ route('cadastro.instituicao.form') }}">Sou uma instituição</a></li>
         <li><a href="{{ route('cadastro.estudante.form') }}">Sou estudante</a></li>
         <li><a href="{{ route('login') }}">Entrar</a></li>
+        <li><a href="{{ route('termos') }}">Termos e privacidade</a></li>
       </ul>
     </div>
   </div>

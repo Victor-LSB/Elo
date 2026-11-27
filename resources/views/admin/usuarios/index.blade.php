@@ -70,7 +70,7 @@
           @endif
         </div>
       </div>
-      <span class="papel-tag {{ $usuario->papel }}">{{ $usuario->papel }}</span>
+      <span class="papel-tag {{ $usuario->papel }}">{{ ['estudante' => 'Estudante', 'professor' => 'Professor', 'instituicao' => 'Instituição', 'coordenacao' => 'Coordenação', 'admin' => 'Admin'][$usuario->papel] ?? $usuario->papel }}</span>
     </div>
   @empty
     <div class="empty">Nenhum usuário encontrado com esse filtro.</div>

@@ -15,4 +15,21 @@ enum StatusCandidatura: string
     {
         return [self::Aprovada->value, self::Rejeitada->value, self::RejeitadaAutomatica->value];
     }
+
+    /** Nome legível do status, para exibir nas telas. */
+    public function rotulo(): string
+    {
+        return match ($this) {
+            self::Pendente => 'pendente',
+            self::Aprovada => 'aprovada',
+            self::Rejeitada => 'rejeitada',
+            self::RejeitadaAutomatica => 'rejeitada automaticamente',
+        };
+    }
+
+    /** Nome legível a partir do valor gravado no banco (ou o próprio valor, se desconhecido). */
+    public static function rotuloDe(?string $valor): string
+    {
+        return $valor === null ? '—' : (self::tryFrom($valor)?->rotulo() ?? $valor);
+    }
 }

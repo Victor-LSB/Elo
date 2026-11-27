@@ -17,4 +17,23 @@ enum StatusMilestone: string
     {
         return [self::EmAndamento->value, self::EmRisco->value];
     }
+
+    /** Nome legível do status, para exibir nas telas. */
+    public function rotulo(): string
+    {
+        return match ($this) {
+            self::NaoIniciado => 'não iniciado',
+            self::EmAndamento => 'em andamento',
+            self::EmRisco => 'em risco',
+            self::AguardandoValidacao => 'aguardando validação',
+            self::Concluido => 'concluído',
+            self::Abandonado => 'abandonado',
+        };
+    }
+
+    /** Nome legível a partir do valor gravado no banco (ou o próprio valor, se desconhecido). */
+    public static function rotuloDe(?string $valor): string
+    {
+        return $valor === null ? '—' : (self::tryFrom($valor)?->rotulo() ?? $valor);
+    }
 }

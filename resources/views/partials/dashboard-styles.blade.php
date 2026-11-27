@@ -100,7 +100,7 @@
   .card h2{ font-size: 17px; margin-bottom: 4px; }
   .card .sub-h{ font-size: 13.5px; margin-bottom: 16px; }
 
-  .badge{ display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 2px; letter-spacing: 0.01em; }
+  .badge{ display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 2px; letter-spacing: 0.01em; white-space: nowrap; }
   .badge-pendente{ background: var(--surface-alt); color: var(--ink-soft); }
   .badge-aberta{ background: var(--accent-soft); color: #1D3557; }
   .badge-andamento{ background: var(--accent-soft); color: #1D3557; }
@@ -170,7 +170,25 @@
   .dias-extras{ width: 64px; padding: 2px 6px; font: inherit; border: 1px solid var(--border); }
 
   @media (max-width: 760px){
-    .sidebar{ display: none; }
+    /* No celular o menu lateral vira uma barra no topo: logo e "Sair" na
+       primeira linha, links roláveis na horizontal na segunda. */
+    .app{ flex-direction: column; }
+    .sidebar{
+      width: 100%; height: auto; position: sticky; top: 0; z-index: 30;
+      flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 14px 0;
+    }
+    .sidebar .logo{ flex: 1; padding: 0; margin: 0; border: 0; font-size: 17px; }
+    .side-account{ display: flex; align-items: center; border: 0; padding: 0; margin: 0; }
+    .side-account .who, .side-account .role{ display: none; }
+    .side-account .sair{ margin-top: 0; padding: 6px 2px; }
+    .side-nav{
+      order: 3; flex: none; width: calc(100% + 28px); margin: 8px -14px 0; padding: 0 8px;
+      flex-direction: row; gap: 0; overflow-x: auto; scrollbar-width: none;
+    }
+    .side-nav::-webkit-scrollbar{ display: none; }
+    .side-link{ white-space: nowrap; padding: 10px 12px; font-size: 14px; }
+    .side-link.active{ box-shadow: inset 0 -3px 0 var(--gold); }
+
     .content{ padding: 22px 18px 40px; }
     .topbar{ padding: 18px 18px; }
     .grid-2{ grid-template-columns: 1fr; }

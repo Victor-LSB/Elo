@@ -64,13 +64,13 @@
   </div>
 
   <form method="POST" action="{{ route('coordenacao.triagem.store', $demanda) }}">
-      @php
-        // Uma demanda "em revisão adicional" já foi triada: o formulário volta
-        // com a classificação e o checklist salvos, não com valores padrão.
-        $checklist = $demanda->checklistEtico;
-        $sinalizado = (string) old('substitui_servico_profissional', $checklist?->substitui_servico_profissional ? '1' : '0');
-        $prazoAtual = (int) old('prazo_candidatura_dias', $demanda->prazo_candidatura_dias ?? $prazoPadrao);
-      @endphp
+    @php
+      // Uma demanda "em revisão adicional" já foi triada: o formulário volta
+      // com a classificação e o checklist salvos, não com valores padrão.
+      $checklist = $demanda->checklistEtico;
+      $sinalizado = (string) old('substitui_servico_profissional', $checklist?->substitui_servico_profissional ? '1' : '0');
+      $prazoAtual = (int) old('prazo_candidatura_dias', $demanda->prazo_candidatura_dias ?? $prazoPadrao);
+    @endphp
     @csrf
 
     <div class="card">
@@ -99,7 +99,7 @@
         <div class="field">
           <label for="departamento_id">Departamento responsável</label>
           <select id="departamento_id" name="departamento_id" required>
-            <option value="" disabled selected>Selecione o departamento</option>
+            <option value="" disabled @selected(! old('departamento_id', $demanda->departamento_id))>Selecione o departamento</option>
             @foreach ($departamentos as $departamento)
               <option value="{{ $departamento->id }}" @selected(old('departamento_id', $demanda->departamento_id) == $departamento->id)>{{ $departamento->nome }}</option>
             @endforeach
@@ -108,7 +108,7 @@
         <div class="field">
           <label for="professor_id">Professor responsável</label>
           <select id="professor_id" name="professor_id" required>
-            <option value="" disabled selected>Selecione o professor</option>
+            <option value="" disabled @selected(! old('professor_id', $demanda->professor_id))>Selecione o professor</option>
             @foreach ($professores as $professor)
               <option value="{{ $professor->id }}" @selected(old('professor_id', $demanda->professor_id) == $professor->id)>
                 {{ $professor->nome }}{{ $professor->departamento ? ' — '.$professor->departamento->nome : '' }}

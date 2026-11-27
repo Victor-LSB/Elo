@@ -80,7 +80,7 @@
 
       <label class="checkbox-line" style="margin-top:22px;">
         <input type="checkbox" required>
-        <span>Li e concordo com os <a href="#" class="link-accent">Termos de uso</a> e a <a href="#" class="link-accent">Política de privacidade</a> do ConectaExtensão.</span>
+        <span>Li e concordo com os <a href="{{ route('termos') }}#termos" target="_blank" rel="noopener" class="link-accent">Termos de uso</a> e a <a href="{{ route('termos') }}#privacidade" target="_blank" rel="noopener" class="link-accent">Política de privacidade</a> do ConectaExtensão.</span>
       </label>
 
       <div class="note">

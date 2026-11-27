@@ -34,4 +34,25 @@ enum StatusDemanda: string
     {
         return [self::AbertaCandidatura->value, self::EmExecucao->value, self::Reaberta->value];
     }
+
+    /** Nome legível do status, para exibir nas telas. */
+    public function rotulo(): string
+    {
+        return match ($this) {
+            self::PendenteTriagem => 'aguardando triagem',
+            self::EmRevisaoAdicional => 'em revisão adicional',
+            self::AbertaCandidatura => 'aberta para candidatura',
+            self::EmExecucao => 'em execução',
+            self::Concluida => 'concluída',
+            self::Abandonada => 'abandonada',
+            self::Reaberta => 'reaberta',
+            self::Recusada => 'recusada',
+        };
+    }
+
+    /** Nome legível a partir do valor gravado no banco (ou o próprio valor, se desconhecido). */
+    public static function rotuloDe(?string $valor): string
+    {
+        return $valor === null ? '—' : (self::tryFrom($valor)?->rotulo() ?? $valor);
+    }
 }

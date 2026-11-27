@@ -42,7 +42,6 @@
 
   .demand-card.is-locked{ opacity: 0.72; }
   .demand-card.is-locked h3{ color: var(--ink-soft); }
-  .demand-card.is-locked .go{ pointer-events: none; color: var(--ink-soft); text-decoration: line-through; }
   .lock-note{ margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--danger); }
 
   .empty{ text-align: center; padding: 50px 20px; color: var(--ink-soft); font-size: 14.5px; }
@@ -63,7 +62,11 @@
 @section('content')
   @if ($grupoBloqueado && $demandaAtiva)
     <div class="group-banner locked">
-      <span>🔒 Seu grupo já está em uma demanda ativa (<b>{{ $demandaAtiva->titulo }}</b>). Um grupo só pode ter <b>uma candidatura ou demanda em execução por vez</b> — finalize-a para se candidatar a outra.</span>
+      @if ($demandaAtiva->aceitaCandidatura())
+        <span>🔒 Seu grupo tem uma candidatura em análise para <b>{{ $demandaAtiva->titulo }}</b>. Um grupo só pode ter <b>uma candidatura ou demanda em execução por vez</b> — aguarde a resposta do professor para se candidatar a outra.</span>
+      @else
+        <span>🔒 Seu grupo está executando <b>{{ $demandaAtiva->titulo }}</b>. Um grupo só pode ter <b>uma candidatura ou demanda em execução por vez</b> — conclua-a para se candidatar a outra.</span>
+      @endif
       <a href="{{ route('estudante.grupo.show') }}">Ver grupo →</a>
     </div>
   @elseif (auth()->user()->grupos->isEmpty())

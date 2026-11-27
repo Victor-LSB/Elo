@@ -50,6 +50,7 @@ Route::get('/certificados/verificar/{codigo}', [CertificadoVerificacaoController
     ->middleware('throttle:verificacao')
     ->name('certificados.verificar');
 
+Route::view('/termos', 'termos')->name('termos');
 Route::view('/cadastro', 'auth.cadastro')->name('cadastro');
 Route::view('/cadastro/estudante', 'auth.cadastro-estudante')->name('cadastro.estudante.form');
 Route::post('/cadastro/estudante', [RegisterController::class, 'estudante'])->middleware('throttle:cadastro')->name('cadastro.estudante');

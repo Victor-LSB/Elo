@@ -86,6 +86,20 @@ class CorrecoesAnaliseTest extends TestCase
             ->assertSee('Milestone em risco');
     }
 
+    public function test_tela_de_excecao_abre_com_historico_de_auditoria(): void
+    {
+        [$demanda] = $this->demandaEmExecucao([$this->criarEstudante()]);
+        $milestone = $this->criarMilestone($demanda, ['status' => 'em_andamento', 'prazo' => now()->subDays(10)]);
+
+        // O job registra a auditoria ao marcar o milestone em risco.
+        $this->artisan('conectaextensao:verificar-prazos')->assertSuccessful();
+        $this->assertSame('em_risco', $milestone->refresh()->status);
+
+        $this->actingAs($this->criarUsuario('admin'))
+            ->get(route('admin.excecoes.show', $milestone))
+            ->assertOk();
+    }
+
     public function test_pdf_do_certificado_so_para_o_dono(): void
     {
         $dono = $this->criarEstudante();

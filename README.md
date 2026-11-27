@@ -29,17 +29,23 @@ php artisan conectaextensao:verificar-prazos
 
 Os e-mails vão para o log (`MAIL_MAILER=log`) até que um SMTP seja configurado.
 
-### Logins de teste (seeder)
+### Cenário de demonstração (seeder)
 
-A senha de todos é `password`.
+O seeder cria o piloto simulado do 2º semestre de 2026, com instituições e pessoas fictícias: 3 instituições, 6 demandas (3 concluídas, 1 em execução, 1 aberta, 1 retida pelo checklist ético), 13 estudantes em 4 grupos, 10 certificados e 285 h.
 
-| Papel | E-mail |
+A senha de todas as contas vem de `SEED_PASSWORD` (padrão `password`):
+
+```bash
+SEED_PASSWORD='uma-senha-forte' php artisan migrate:fresh --seed --force   # APAGA o banco inteiro
+```
+
+| Papel | E-mails (@conectaextensao.test) |
 |---|---|
-| Admin | admin@conectaextensao.test |
-| Coordenação | coordenacao@conectaextensao.test |
-| Professor | marcos@conectaextensao.test, ana.tereza@conectaextensao.test |
-| Instituição | girassol@conectaextensao.test, bancosolidario@conectaextensao.test |
-| Estudante | larissa@, bruno@, julia@, rafael@conectaextensao.test |
+| Admin | admin |
+| Coordenação | coordenacao |
+| Professores | marcos, ana.tereza, ricardo, helena |
+| Instituições | girassol, bancosolidario, recantoverde |
+| Estudantes | larissa, bruno, julia, rafael (Vetor4) · camila, diego, patricia (Mãos Dadas) · beatriz, lucas, mariana (Trilha) · gabriel, isabela, thiago (Pixel Social) |
 
 ## Papéis
 

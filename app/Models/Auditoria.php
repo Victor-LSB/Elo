@@ -15,6 +15,11 @@ class Auditoria extends Model
         'status_anterior', 'status_novo', 'observacao',
     ];
 
+    protected function casts(): array
+    {
+        return ['created_at' => 'datetime'];
+    }
+
     protected static function boot(): void
     {
         parent::boot();

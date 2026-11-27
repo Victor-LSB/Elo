@@ -64,6 +64,13 @@
   </div>
 
   <form method="POST" action="{{ route('coordenacao.triagem.store', $demanda) }}">
+      @php
+        // Uma demanda "em revisão adicional" já foi triada: o formulário volta
+        // com a classificação e o checklist salvos, não com valores padrão.
+        $checklist = $demanda->checklistEtico;
+        $sinalizado = (string) old('substitui_servico_profissional', $checklist?->substitui_servico_profissional ? '1' : '0');
+        $prazoAtual = (int) old('prazo_candidatura_dias', $demanda->prazo_candidatura_dias ?? $prazoPadrao);
+      @endphp
     @csrf
 
     <div class="card">
@@ -78,8 +85,8 @@
             2 => ['Médio', '15–30h · validado por relatório'],
             3 => ['Complexo', '40–80h+ · milestones'],
           ] as $nivel => [$nome, $desc])
-            <label class="level-opt {{ (int) old('nivel_complexidade', $demanda->nivel_estimado) === $nivel ? 'active' : '' }}">
-              <input type="radio" name="nivel_complexidade" value="{{ $nivel }}" @checked((int) old('nivel_complexidade', $demanda->nivel_estimado) === $nivel)>
+            <label class="level-opt {{ (int) old('nivel_complexidade', $demanda->nivel_complexidade ?? $demanda->nivel_estimado) === $nivel ? 'active' : '' }}">
+              <input type="radio" name="nivel_complexidade" value="{{ $nivel }}" @checked((int) old('nivel_complexidade', $demanda->nivel_complexidade ?? $demanda->nivel_estimado) === $nivel)>
               <div class="tag">Nível {{ $nivel }}</div>
               <div class="name">{{ $nome }}</div>
               <div class="desc">{{ $desc }}</div>
@@ -94,7 +101,7 @@
           <select id="departamento_id" name="departamento_id" required>
             <option value="" disabled selected>Selecione o departamento</option>
             @foreach ($departamentos as $departamento)
-              <option value="{{ $departamento->id }}" @selected(old('departamento_id') == $departamento->id)>{{ $departamento->nome }}</option>
+              <option value="{{ $departamento->id }}" @selected(old('departamento_id', $demanda->departamento_id) == $departamento->id)>{{ $departamento->nome }}</option>
             @endforeach
           </select>
         </div>
@@ -103,7 +110,7 @@
           <select id="professor_id" name="professor_id" required>
             <option value="" disabled selected>Selecione o professor</option>
             @foreach ($professores as $professor)
-              <option value="{{ $professor->id }}" @selected(old('professor_id') == $professor->id)>
+              <option value="{{ $professor->id }}" @selected(old('professor_id', $demanda->professor_id) == $professor->id)>
                 {{ $professor->nome }}{{ $professor->departamento ? ' — '.$professor->departamento->nome : '' }}
               </option>
             @endforeach
@@ -114,19 +121,19 @@
       <div class="grid-2">
         <div class="field">
           <label for="horas_min">Horas mínimas</label>
-          <input type="number" id="horas_min" name="horas_min" value="{{ old('horas_min', 4) }}" min="1" required>
+          <input type="number" id="horas_min" name="horas_min" value="{{ old('horas_min', $demanda->horas_min ?? 4) }}" min="1" required>
         </div>
         <div class="field">
           <label for="horas_max">Horas máximas</label>
-          <input type="number" id="horas_max" name="horas_max" value="{{ old('horas_max', 10) }}" min="1" required>
+          <input type="number" id="horas_max" name="horas_max" value="{{ old('horas_max', $demanda->horas_max ?? 10) }}" min="1" required>
         </div>
       </div>
 
       <div class="field">
         <label for="prazo_candidatura_dias">Prazo para candidatura (dias úteis)</label>
         <select id="prazo_candidatura_dias" name="prazo_candidatura_dias">
-          @foreach (collect([5, 10, 15, $prazoPadrao])->unique()->sort() as $dias)
-            <option value="{{ $dias }}" @selected(old('prazo_candidatura_dias', $prazoPadrao) == $dias)>
+          @foreach (collect([5, 10, 15, $prazoPadrao, $prazoAtual])->unique()->sort() as $dias)
+            <option value="{{ $dias }}" @selected($prazoAtual == $dias)>
               {{ $dias }} dias úteis{{ $dias === $prazoPadrao ? ' (padrão)' : '' }}
             </option>
           @endforeach
@@ -140,32 +147,32 @@
 
       <div class="ethics-q">Esta demanda substitui um serviço que a instituição deveria contratar profissionalmente?</div>
       <div class="yn-pick">
-        <label class="yn-opt {{ old('substitui_servico_profissional') == '1' ? 'active-yes' : '' }}" id="ynSim">
-          <input type="radio" name="substitui_servico_profissional" value="1" @checked(old('substitui_servico_profissional') == '1')>
+        <label class="yn-opt {{ $sinalizado === '1' ? 'active-yes' : '' }}" id="ynSim">
+          <input type="radio" name="substitui_servico_profissional" value="1" @checked($sinalizado === '1')>
           Sim
         </label>
-        <label class="yn-opt {{ old('substitui_servico_profissional') == '1' ? '' : 'active-no' }}" id="ynNao">
-          <input type="radio" name="substitui_servico_profissional" value="0" @checked(old('substitui_servico_profissional') != '1')>
+        <label class="yn-opt {{ $sinalizado === '1' ? '' : 'active-no' }}" id="ynNao">
+          <input type="radio" name="substitui_servico_profissional" value="0" @checked($sinalizado !== '1')>
           Não
         </label>
       </div>
 
-      <div class="justificativa {{ old('substitui_servico_profissional') == '1' ? 'show' : '' }}" id="justificativaBox">
+      <div class="justificativa {{ $sinalizado === '1' ? 'show' : '' }}" id="justificativaBox">
         <div class="field" style="margin-top:14px;">
           <label for="justificativa">Justificativa (obrigatória)</label>
-          <textarea id="justificativa" name="justificativa" placeholder="Explique por que, mesmo assim, a demanda deve seguir para revisão adicional em vez de ser recusada.">{{ old('justificativa') }}</textarea>
+          <textarea id="justificativa" name="justificativa" placeholder="Explique por que, mesmo assim, a demanda deve seguir para revisão adicional em vez de ser recusada.">{{ old('justificativa', $checklist?->justificativa) }}</textarea>
           <div class="field-hint">Mínimo de 20 caracteres.</div>
         </div>
       </div>
 
-      <div class="flag-note {{ old('substitui_servico_profissional') == '1' ? 'show' : '' }}" id="flagNote">
+      <div class="flag-note {{ $sinalizado === '1' ? 'show' : '' }}" id="flagNote">
         ⚠ Esta demanda será sinalizada para <strong>revisão adicional</strong> antes de poder ser aprovada, conforme a justificativa registrada acima.
       </div>
     </div>
 
     <div class="form-actions">
       <button type="submit" class="btn btn-primary" id="btnAprovar">
-        {{ old('substitui_servico_profissional') == '1' ? 'Enviar para revisão adicional' : 'Aprovar e abrir para candidatura' }}
+        {{ $sinalizado === '1' ? 'Enviar para revisão adicional' : 'Aprovar e abrir para candidatura' }}
       </button>
       <a href="{{ route('coordenacao.triagem.index') }}" class="btn btn-outline">Cancelar</a>
     </div>

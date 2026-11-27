@@ -119,7 +119,11 @@
   .field textarea{ resize: vertical; min-height: 90px; }
   .field input:focus, .field select:focus, .field textarea:focus{ outline: none; border-color: var(--primary); background: var(--surface); }
   .field-hint{ margin-top: 5px; font-size: 12.5px; color: var(--ink-soft); }
-  .grid-2{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-2{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .grid-2:first-child{ margin-top: 0; }
+  /* Dentro da linha de duas colunas a margem fica na linha, não em cada campo:
+     senão o primeiro campo (":first-child") perde a margem e a linha desalinha. */
+  .grid-2 > .field{ margin-top: 0; }
 
   .btn{
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px;

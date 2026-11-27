@@ -31,7 +31,7 @@ class TriagemController extends Controller
         abort_unless($demanda->emTriagem(), 404);
 
         return view('coordenacao.triagem.show', [
-            'demanda' => $demanda->load('instituicao'),
+            'demanda' => $demanda->load('instituicao', 'checklistEtico'),
             'departamentos' => Departamento::orderBy('nome')->get(),
             'professores' => User::where('papel', 'professor')->orderBy('nome')->get(),
             'prazoPadrao' => (int) Configuracao::get('prazo_candidatura_dias'),
